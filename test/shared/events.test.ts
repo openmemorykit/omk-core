@@ -97,7 +97,7 @@ describe('createClientEvents', () => {
     events.onLocal(NAME, listener)
     fake.deliver(Channel.Local, NAME, { label: 4 })
     expect(listener).not.toHaveBeenCalled()
-    expect(rejected).toEqual([{ name: NAME, source: null, paths: ['label', 'count'] }])
+    expect(rejected).toEqual([{ name: NAME, source: null, paths: ['label'] }])
   })
 
   it('stops delivering after unsubscribe and unsubscribes the transport', () => {
@@ -235,7 +235,7 @@ describe('createServerEvents', () => {
     fake.deliverLocal(NAME, { label: 1 })
     events.emitLocal(NAME, { label: 'x', count: 'y' })
     expect(listener).toHaveBeenCalledExactlyOnceWith({ label: 'hi', count: 5 })
-    expect(rejected).toEqual([{ name: NAME, source: null, paths: ['label', 'count'] }])
+    expect(rejected).toEqual([{ name: NAME, source: null, paths: ['label'] }])
     expect(fake.sent).toEqual([['local', NAME, { label: 'x', count: 'y' }]])
   })
 })

@@ -46,6 +46,9 @@ export type RejectionHandler = (rejected: RejectedEvent) => void
 
 const SHAPE_LIMITS: ShapeLimits = { maxDepth: 16, maxNodes: 131_072 }
 const ROOT_PATH = ''
+const FIRST_PATH = 0
+export const EVENT_REJECTION_MAX_PATHS = 20
+export const EVENT_REJECTION_PATH_MAX_LENGTH = 256
 
 interface Accepted {
   readonly value: unknown
@@ -54,7 +57,12 @@ interface Accepted {
 type Guard = (payload: unknown, source: number | null) => Accepted | null
 
 function pathsOf(issues: readonly v.BaseIssue<unknown>[]): readonly string[] {
-  return [...new Set(issues.map((issue) => v.getDotPath(issue) ?? ROOT_PATH))]
+  const paths = new Set<string>()
+  for (const issue of issues) {
+    if (paths.size >= EVENT_REJECTION_MAX_PATHS) break
+    paths.add((v.getDotPath(issue) ?? ROOT_PATH).slice(FIRST_PATH, EVENT_REJECTION_PATH_MAX_LENGTH))
+  }
+  return [...paths]
 }
 
 function reportRejection(onRejected: RejectionHandler, rejected: RejectedEvent): void {
@@ -73,7 +81,7 @@ function createGuard(schemas: EventSchemas, name: string, onRejected: RejectionH
       reportRejection(onRejected, { name, source, paths: [ROOT_PATH] })
       return null
     }
-    const parsed = v.safeParse(schema, payload)
+    const parsed = v.safeParse(schema, payload, { abortEarly: true })
     if (parsed.success) return { value: parsed.output }
     reportRejection(onRejected, { name, source, paths: pathsOf(parsed.issues) })
     return null
