@@ -40,7 +40,17 @@ function nextChild(path: Frame[], onPath: Set<object>): { readonly value: unknow
   return undefined
 }
 
+function assertLimit(name: string, limit: number): void {
+  if (!Number.isInteger(limit) || limit < 0) throw new RangeError(`${name} must be a non-negative integer`)
+}
+
+function isWalkable(value: unknown): value is object {
+  return typeof value === 'object' && value !== null && !ArrayBuffer.isView(value)
+}
+
 export function inspectShape(value: unknown, limits: ShapeLimits): ShapeVerdict {
+  assertLimit('maxDepth', limits.maxDepth)
+  assertLimit('maxNodes', limits.maxNodes)
   const path: Frame[] = []
   const onPath = new Set<object>()
   let nodes = 0
@@ -48,7 +58,7 @@ export function inspectShape(value: unknown, limits: ShapeLimits): ShapeVerdict 
     nodes += 1
     if (nodes > limits.maxNodes) return TOO_MANY_NODES
     const current = next.value
-    if (typeof current !== 'object' || current === null) continue
+    if (!isWalkable(current)) continue
     if (onPath.has(current) || path.length >= limits.maxDepth) return TOO_DEEP
     onPath.add(current)
     path.push({ container: current, children: childrenOf(current) })
