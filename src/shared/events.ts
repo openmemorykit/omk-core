@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { inspectShape, type ShapeLimits } from './payload-shape'
+import { isPlayerSource } from './player-source'
 
 export type Unsubscribe = () => void
 export type EventSchemas = Readonly<Record<string, v.GenericSchema>>
@@ -45,7 +46,6 @@ export type RejectionHandler = (rejected: RejectedEvent) => void
 
 const SHAPE_LIMITS: ShapeLimits = { maxDepth: 16, maxNodes: 131_072 }
 const ROOT_PATH = ''
-const FIRST_PLAYER_SOURCE = 1
 
 interface Accepted {
   readonly value: unknown
@@ -104,7 +104,7 @@ export function createServerEvents<Schemas extends EventSchemas>(schemas: Schema
     onFromClient: (name, listener) => {
       const guard = createGuard(schemas, name, onRejected)
       return transport.onFromClient(name, (payload, source) => {
-        if (!Number.isInteger(source) || source < FIRST_PLAYER_SOURCE) {
+        if (!isPlayerSource(source)) {
           reportRejection(onRejected, { name, source: null, paths: [ROOT_PATH] })
           return
         }
