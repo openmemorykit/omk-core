@@ -45,6 +45,7 @@ export type RejectionHandler = (rejected: RejectedEvent) => void
 
 const SHAPE_LIMITS: ShapeLimits = { maxDepth: 16, maxNodes: 131_072 }
 const ROOT_PATH = ''
+const FIRST_PLAYER_SOURCE = 1
 
 interface Accepted {
   readonly value: unknown
@@ -56,17 +57,25 @@ function pathsOf(issues: readonly v.BaseIssue<unknown>[]): readonly string[] {
   return [...new Set(issues.map((issue) => v.getDotPath(issue) ?? ROOT_PATH))]
 }
 
+function reportRejection(onRejected: RejectionHandler, rejected: RejectedEvent): void {
+  try {
+    onRejected(rejected)
+  } catch {
+    return
+  }
+}
+
 function createGuard(schemas: EventSchemas, name: string, onRejected: RejectionHandler): Guard {
   const schema = schemas[name]
   if (schema === undefined) throw new RangeError(`Unknown event ${name}`)
   return (payload, source) => {
     if (!inspectShape(payload, SHAPE_LIMITS).ok) {
-      onRejected({ name, source, paths: [ROOT_PATH] })
+      reportRejection(onRejected, { name, source, paths: [ROOT_PATH] })
       return null
     }
     const parsed = v.safeParse(schema, payload)
     if (parsed.success) return { value: parsed.output }
-    onRejected({ name, source, paths: pathsOf(parsed.issues) })
+    reportRejection(onRejected, { name, source, paths: pathsOf(parsed.issues) })
     return null
   }
 }
@@ -95,6 +104,10 @@ export function createServerEvents<Schemas extends EventSchemas>(schemas: Schema
     onFromClient: (name, listener) => {
       const guard = createGuard(schemas, name, onRejected)
       return transport.onFromClient(name, (payload, source) => {
+        if (!Number.isInteger(source) || source < FIRST_PLAYER_SOURCE) {
+          reportRejection(onRejected, { name, source: null, paths: [ROOT_PATH] })
+          return
+        }
         const accepted = guard(payload, source)
         if (accepted !== null) listener(accepted.value, source)
       })

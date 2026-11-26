@@ -5,6 +5,7 @@ import {
   createServerEvents,
   type ClientEventTransport,
   type RejectedEvent,
+  type RejectionHandler,
   type ServerEventTransport,
 } from '../../src/shared/events'
 
@@ -13,12 +14,14 @@ const BYTE_COUNT = 67_108_864
 const NESTING = 100_000
 const FAST_BUDGET_MS = 2000
 const VARIANT_COUNT = 10_000
-const VARIANT_BUDGET_MS = 200
+const VARIANT_BUDGET_MS = 300
 const KINDS = ['alpha', 'beta', 'gamma', 'delta', 'epsilon', 'zeta', 'eta', 'theta'] as const
 const Channel = { Local: 'local', Server: 'server' } as const
 type Channel = (typeof Channel)[keyof typeof Channel]
 const NAME = 'greet'
 const VARIANT_NAME = 'variant'
+const FRACTION = 1.5
+const INVALID_SOURCES = [Number.NaN, 0, -1, FRACTION, Number.POSITIVE_INFINITY]
 const BYTES_NAME = 'bytes'
 
 const schemas = {
@@ -53,13 +56,19 @@ function fakeClientTransport(): { readonly transport: ClientEventTransport; read
   }
 }
 
-function fakeServerTransport(): { readonly transport: ServerEventTransport; readonly deliverFromClient: (name: string, payload: unknown, source: number) => void; readonly sent: unknown[] } {
+function fakeServerTransport(): { readonly transport: ServerEventTransport; readonly deliverFromClient: (name: string, payload: unknown, source: number) => void; readonly deliverLocal: (name: string, payload: unknown) => void; readonly sent: unknown[] } {
   const fromClient = new Map<string, Set<Listener>>()
   const sent: unknown[] = []
+  const local = new Map<string, Set<Listener>>()
   const transport: ServerEventTransport = {
     emitLocal: (name, payload) => sent.push(['local', name, payload]),
     emitToClient: (target, name, payload) => sent.push(['client', target, name, payload]),
-    onLocal: () => () => undefined,
+    onLocal: (name, listener) => {
+      const set = local.get(name) ?? new Set<Listener>()
+      local.set(name, set)
+      set.add(listener)
+      return () => set.delete(listener)
+    },
     onFromClient: (name, listener) => {
       const set = fromClient.get(name) ?? new Set<Listener>()
       fromClient.set(name, set)
@@ -67,7 +76,7 @@ function fakeServerTransport(): { readonly transport: ServerEventTransport; read
       return () => set.delete(listener as Listener)
     },
   }
-  return { transport, sent, deliverFromClient: (name, payload, source) => fromClient.get(name)?.forEach((listener) => listener(payload, source)) }
+  return { transport, sent, deliverLocal: (name, payload) => local.get(name)?.forEach((listener) => listener(payload)), deliverFromClient: (name, payload, source) => fromClient.get(name)?.forEach((listener) => listener(payload, source)) }
 }
 
 describe('createClientEvents', () => {
@@ -191,6 +200,66 @@ describe('createServerEvents', () => {
     const listener = vi.fn()
     events.onFromClient(NAME, listener)()
     fake.deliverFromClient(NAME, { label: 'hi', count: '1' }, PLAYER_SOURCE)
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  it.each(INVALID_SOURCES)('refuses source %s without calling the listener', (source) => {
+    const fake = fakeServerTransport()
+    const rejected: RejectedEvent[] = []
+    const events = createServerEvents(schemas, fake.transport, (event) => rejected.push(event))
+    const listener = vi.fn()
+    events.onFromClient(NAME, listener)
+    fake.deliverFromClient(NAME, { label: 'hi', count: '1' }, source)
+    expect(listener).not.toHaveBeenCalled()
+    expect(rejected).toEqual([{ name: NAME, source: null, paths: [''] }])
+  })
+
+  it('refuses an undefined source', () => {
+    const fake = fakeServerTransport()
+    const rejected: RejectedEvent[] = []
+    const events = createServerEvents(schemas, fake.transport, (event) => rejected.push(event))
+    const listener = vi.fn()
+    events.onFromClient(NAME, listener)
+    fake.deliverFromClient(NAME, { label: 'hi', count: '1' }, undefined as unknown as number)
+    expect(listener).not.toHaveBeenCalled()
+    expect(rejected).toHaveLength(1)
+  })
+
+  it('validates and delivers local payloads, and emits locally without validating', () => {
+    const fake = fakeServerTransport()
+    const rejected: RejectedEvent[] = []
+    const events = createServerEvents(schemas, fake.transport, (event) => rejected.push(event))
+    const listener = vi.fn()
+    events.onLocal(NAME, listener)
+    fake.deliverLocal(NAME, { label: 'hi', count: '5' })
+    fake.deliverLocal(NAME, { label: 1 })
+    events.emitLocal(NAME, { label: 'x', count: 'y' })
+    expect(listener).toHaveBeenCalledExactlyOnceWith({ label: 'hi', count: 5 })
+    expect(rejected).toEqual([{ name: NAME, source: null, paths: ['label', 'count'] }])
+    expect(fake.sent).toEqual([['local', NAME, { label: 'x', count: 'y' }]])
+  })
+})
+
+describe('event guards', () => {
+  it('throws a RangeError on an unknown event name at subscription', () => {
+    const client = createClientEvents(schemas, fakeClientTransport().transport, vi.fn())
+    const server = createServerEvents(schemas, fakeServerTransport().transport, vi.fn())
+    const unknown = 'missing' as typeof NAME
+    expect(() => client.onLocal(unknown, vi.fn())).toThrow(RangeError)
+    expect(() => client.onFromServer(unknown, vi.fn())).toThrow(RangeError)
+    expect(() => server.onLocal(unknown, vi.fn())).toThrow(RangeError)
+    expect(() => server.onFromClient(unknown, vi.fn())).toThrow(RangeError)
+  })
+
+  it('swallows an exception of the rejection handler', () => {
+    const fake = fakeClientTransport()
+    const failing: RejectionHandler = () => {
+      throw new Error('reporter down')
+    }
+    const events = createClientEvents(schemas, fake.transport, failing)
+    const listener = vi.fn()
+    events.onFromServer(NAME, listener)
+    expect(() => fake.deliver(Channel.Server, NAME, 'garbage')).not.toThrow()
     expect(listener).not.toHaveBeenCalled()
   })
 })

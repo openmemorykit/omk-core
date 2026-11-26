@@ -62,4 +62,24 @@ describe('createFivemServerTransport', () => {
     expect(recorder?.callsOf('onNet').map(([name]) => name)).toEqual([NAME])
     expect(recorder?.callsOf('removeEventListener')).toEqual([[NAME, handlers[0]], [NAME, handlers[1]]])
   })
+
+  it.each([undefined, '', Number.NaN])('hands a non-player source %s to the facade as a refusable number', (value) => {
+    install()
+    const transport = createFivemServerTransport()
+    const listener = vi.fn()
+    transport.onFromClient(NAME, listener)
+    Reflect.set(globalThis, SOURCE_NAME, value)
+    handlers[0]?.(PAYLOAD)
+    const [[, received]] = listener.mock.calls as [[unknown, number]]
+    expect(Number.isInteger(received) && received >= 1).toBe(false)
+  })
+
+  it('does not throw when the source global is absent', () => {
+    install()
+    const transport = createFivemServerTransport()
+    const listener = vi.fn()
+    transport.onFromClient(NAME, listener)
+    expect(() => handlers[0]?.(PAYLOAD)).not.toThrow()
+    expect(listener).toHaveBeenCalledOnce()
+  })
 })

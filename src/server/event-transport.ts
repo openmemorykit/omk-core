@@ -12,6 +12,6 @@ export function createFivemServerTransport(): ServerEventTransport {
     emitLocal: (name, payload) => emit(name, payload),
     emitToClient: (target, name, payload) => emitNet(name, target, payload),
     onLocal: (name, listener) => subscribe(on, name, (payload) => listener(payload)),
-    onFromClient: (name, listener) => subscribe(onNet, name, (payload) => listener(payload, Number(source))),
+    onFromClient: (name, listener) => subscribe(onNet, name, (payload) => listener(payload, Number((globalThis as { readonly source?: unknown }).source))),
   }
 }
