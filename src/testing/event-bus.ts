@@ -23,8 +23,20 @@ function register(registry: Registry, name: string, listener: Listener): Unsubsc
   }
 }
 
+function runAll(actions: readonly (() => void)[]): void {
+  const failures: unknown[] = []
+  actions.forEach((action) => {
+    try {
+      action()
+    } catch (failure) {
+      failures.push(failure)
+    }
+  })
+  if (failures.length > 0) throw failures[0]
+}
+
 function notify(registry: Registry, name: string, payload: unknown, source: number): void {
-  registry.get(name)?.forEach((listener) => listener(payload, source))
+  runAll([...(registry.get(name) ?? [])].map((listener) => () => listener(payload, source)))
 }
 
 interface ClientSide {
@@ -64,7 +76,7 @@ function createServerTransport(serialization: SerializationFake, serverLocal: Re
       })
     },
     onLocal: (name, listener) => register(serverLocal, name, (payload) => listener(payload)),
-    onFromClient: (name, listener) => register(fromClient, name, listener),
+    onFromClient: (name, listener) => register(fromClient, name, (payload, source) => listener(payload, source)),
   }
 }
 
@@ -72,9 +84,9 @@ export function createEventBus(serialization: SerializationFake): EventBus {
   const serverLocal: Registry = new Map()
   const fromClient: Registry = new Map()
   const clients = new Map<number, ClientSide>()
-  let queue: readonly (() => void)[] = []
+  const queue: (() => void)[] = []
   const enqueue: Enqueue = (delivery) => {
-    queue = [...queue, delivery]
+    queue.push(delivery)
   }
   const server = createServerTransport(serialization, serverLocal, fromClient, clients, enqueue)
   const clientSide = (playerSource: number): ClientSide => {
@@ -88,9 +100,7 @@ export function createEventBus(serialization: SerializationFake): EventBus {
     client: (playerSource) => clientSide(playerSource).transport,
     server: () => server,
     deliverNetwork() {
-      const batch = queue
-      queue = []
-      batch.forEach((delivery) => delivery())
+      runAll(queue.splice(0))
     },
     pendingNetwork: () => queue.length,
   }

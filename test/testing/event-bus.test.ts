@@ -6,6 +6,7 @@ import { createSerializationFake, EmptyTableShape } from '../../src/testing/seri
 const FIRST_PLAYER = 3
 const SECOND_PLAYER = 9
 const QUEUED = 2
+const BAD = 'bad'
 const NAME = 'ping'
 const OTHER = 'pong'
 
@@ -107,5 +108,49 @@ describe('createEventBus', () => {
     expect(events.pendingNetwork()).toBe(1)
     events.deliverNetwork()
     expect(replies).toEqual(['reply'])
+  })
+
+  it('keeps the same listener registered twice as two subscriptions', () => {
+    const events = bus()
+    const listener = vi.fn()
+    const first = events.server().onFromClient(NAME, listener)
+    events.server().onFromClient(NAME, listener)
+    first()
+    events.client(FIRST_PLAYER).emitToServer(NAME, 1)
+    events.deliverNetwork()
+    expect(listener).toHaveBeenCalledOnce()
+  })
+
+  it('delivers the rest of the batch when a listener throws, then rethrows', () => {
+    const events = bus()
+    const received: unknown[] = []
+    events.server().onFromClient(NAME, (payload) => {
+      if (payload === BAD) throw new Error('listener failed')
+      received.push(payload)
+    })
+    const sibling = vi.fn()
+    events.server().onFromClient(NAME, sibling)
+    events.client(FIRST_PLAYER).emitToServer(NAME, BAD)
+    events.client(FIRST_PLAYER).emitToServer(NAME, 'good')
+    expect(() => events.deliverNetwork()).toThrow('listener failed')
+    expect(received).toEqual(['good'])
+    expect(sibling).toHaveBeenCalledTimes(QUEUED)
+    expect(events.pendingNetwork()).toBe(0)
+  })
+
+  it('drops a delivery to an unknown target and ALL_PLAYERS without clients', () => {
+    const events = bus()
+    events.server().emitToClient(SECOND_PLAYER, NAME, 1)
+    events.server().emitToClient(ALL_PLAYERS, NAME, 1)
+    expect(events.pendingNetwork()).toBe(1)
+    expect(() => events.deliverNetwork()).not.toThrow()
+    expect(events.pendingNetwork()).toBe(0)
+  })
+
+  it('queues ten thousand emissions without copying the queue', () => {
+    const events = bus()
+    const count = 10_000
+    for (let step = 0; step < count; step += 1) events.client(FIRST_PLAYER).emitToServer(NAME, step)
+    expect(events.pendingNetwork()).toBe(count)
   })
 })
