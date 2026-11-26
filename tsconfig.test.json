@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.pure.json",
+  "compilerOptions": { "lib": ["ES2022", "DOM"], "resolveJsonModule": true },
+  "include": ["src/shared", "src/testing", "test"],
+  "exclude": ["test/client", "test/server"]
+}

@@ -2,16 +2,35 @@
   "name": "@openmemorykit/core",
   "version": "0.1.0",
   "private": true,
-  "type": "module",
   "license": "MIT",
+  "type": "module",
+  "packageManager": "npm@11.21.3",
+  "repository": { "type": "git", "url": "https://github.com/openmemorykit/omk-core" },
   "exports": {
     "./shared": "./src/shared/index.ts",
     "./client": "./src/client/index.ts",
     "./server": "./src/server/index.ts",
     "./testing": "./src/testing/index.ts"
   },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "node tools/typecheck.mjs",
+    "test": "vitest run --coverage",
+    "check": "npm run lint && npm run typecheck && npm test"
+  },
   "dependencies": {
     "@msgpack/msgpack": "3.1.3",
     "valibot": "1.4.2"
+  },
+  "devDependencies": {
+    "@citizenfx/client": "2.0.38781-1",
+    "@citizenfx/server": "2.0.38781-1",
+    "@eslint/js": "10.0.1",
+    "@vitest/coverage-v8": "5.1.1",
+    "eslint": "10.15.0",
+    "eslint-plugin-compat": "7.0.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.73.0",
+    "vitest": "5.1.1"
   }
 }
