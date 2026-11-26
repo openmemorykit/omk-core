@@ -1,6 +1,5 @@
 import { findIdentifier, type IdentifierType } from '../shared/player-identifier'
 import { isPlayerSource } from '../shared/player-source'
-declare function GetPlayers(): string[]
 
 export interface PlayerDirectory {
   connected(): readonly number[]
@@ -15,9 +14,13 @@ function identifiersOf(source: number): readonly string[] {
   return Array.from({ length: count }, (_, index) => GetPlayerIdentifier(target, index)).filter((identifier): identifier is string => typeof identifier === 'string')
 }
 
+function connectedSources(): readonly number[] {
+  return Array.from({ length: GetNumPlayerIndices() }, (_, index) => Number(GetPlayerFromIndex(index))).filter(isPlayerSource)
+}
+
 export function createPlayerDirectory(): PlayerDirectory {
   return {
-    connected: () => GetPlayers().map(Number).filter(isPlayerSource),
+    connected: () => connectedSources(),
     identifiers: identifiersOf,
     identifierOfType: (source, type) => findIdentifier(identifiersOf(source), type),
   }

@@ -18,13 +18,14 @@ describe('createPlayerDirectory', () => {
 
   function install(players: readonly string[] = ['3', '5']): void {
     recorder = installNatives({
-      GetPlayers: () => players,
+      GetNumPlayerIndices: () => players.length,
+      GetPlayerFromIndex: (index: number) => players[index],
       GetNumPlayerIdentifiers: (source: string) => IDENTIFIERS[source]?.length ?? 0,
       GetPlayerIdentifier: (source: string, index: number) => IDENTIFIERS[source]?.[index] ?? null,
     })
   }
 
-  it('turns the string sources of GetPlayers into numbers', () => {
+  it('turns the string sources of GetPlayerFromIndex into numbers', () => {
     install()
     expect(createPlayerDirectory().connected()).toEqual([FIRST, SECOND])
   })
@@ -32,6 +33,12 @@ describe('createPlayerDirectory', () => {
   it('drops a source that is not a player', () => {
     install(['3', 'x', '0', String(NEGATIVE)])
     expect(createPlayerDirectory().connected()).toEqual([FIRST])
+  })
+
+  it('enumerates every index through the typed natives', () => {
+    install()
+    createPlayerDirectory().connected()
+    expect(recorder?.callsOf('GetPlayerFromIndex')).toEqual([[0], [1]])
   })
 
   it('lists every identifier through the natives, with the source as a string', () => {
