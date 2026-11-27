@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { inspectShape, type ShapeLimits } from './payload-shape'
 import { isPlayerSource } from './player-source'
+import type { ValueOf } from './value-of'
 
 export type Unsubscribe = () => void
 export type EventSchemas = Readonly<Record<string, v.GenericSchema>>
@@ -8,10 +9,14 @@ export type EventName<Schemas extends EventSchemas> = keyof Schemas & string
 
 export const ALL_PLAYERS = -1
 
+export const RejectionReason = { Shape: 'shape', Source: 'source' } as const
+export type RejectionReason = ValueOf<typeof RejectionReason>
+
 export interface RejectedEvent {
   readonly name: string
   readonly source: number | null
   readonly paths: readonly string[]
+  readonly reason: RejectionReason
 }
 
 export interface ClientEventTransport {
@@ -45,7 +50,7 @@ export interface ServerEvents<Schemas extends EventSchemas> {
 export type RejectionHandler = (rejected: RejectedEvent) => void
 
 const SHAPE_LIMITS: ShapeLimits = { maxDepth: 16, maxNodes: 131_072 }
-const ROOT_PATH = ''
+export const ROOT_PATH = ''
 const FIRST_PATH = 0
 export const EVENT_REJECTION_MAX_PATHS = 20
 export const EVENT_REJECTION_PATH_MAX_LENGTH = 256
@@ -65,7 +70,7 @@ function pathsOf(issues: readonly v.BaseIssue<unknown>[]): readonly string[] {
   return [...paths]
 }
 
-function reportRejection(onRejected: RejectionHandler, rejected: RejectedEvent): void {
+export function reportRejection(onRejected: RejectionHandler, rejected: RejectedEvent): void {
   try {
     onRejected(rejected)
   } catch {
@@ -78,12 +83,12 @@ function createGuard(schemas: EventSchemas, name: string, onRejected: RejectionH
   if (schema === undefined) throw new RangeError(`Unknown event ${name}`)
   return (payload, source) => {
     if (!inspectShape(payload, SHAPE_LIMITS).ok) {
-      reportRejection(onRejected, { name, source, paths: [ROOT_PATH] })
+      reportRejection(onRejected, { name, source, paths: [ROOT_PATH], reason: RejectionReason.Shape })
       return null
     }
     const parsed = v.safeParse(schema, payload, { abortEarly: true })
     if (parsed.success) return { value: parsed.output }
-    reportRejection(onRejected, { name, source, paths: pathsOf(parsed.issues) })
+    reportRejection(onRejected, { name, source, paths: pathsOf(parsed.issues), reason: RejectionReason.Shape })
     return null
   }
 }
@@ -113,7 +118,7 @@ export function createServerEvents<Schemas extends EventSchemas>(schemas: Schema
       const guard = createGuard(schemas, name, onRejected)
       return transport.onFromClient(name, (payload, source) => {
         if (!isPlayerSource(source)) {
-          reportRejection(onRejected, { name, source: null, paths: [ROOT_PATH] })
+          reportRejection(onRejected, { name, source: null, paths: [ROOT_PATH], reason: RejectionReason.Source })
           return
         }
         const accepted = guard(payload, source)

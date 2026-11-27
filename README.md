@@ -11,7 +11,7 @@ Version 0.1.0. Nothing is usable in game yet. Not published to npm: other OMK re
 - `src/shared`: pure code shared by both sides (events, convars, command line, player identifiers, payload shape)
 - `src/client`: client side (events transport, convars, commands, ticks)
 - `src/server`: server side (events transport, convars, commands, players)
-- `src/testing`: test fakes (event bus, manual clock, natives, serialization)
+- `src/testing`: test fakes (event bus, exports, KVP, manual clock, natives, serialization)
 - `test/`: unit tests, one folder per source folder
 - `tools/`: typecheck script
 
@@ -29,7 +29,7 @@ Or step by step inside the container: `npx -y npm@11.21.3 ci`, then `npm run che
 
 ## Dependencies on other OMK repositories
 
-None. Other repositories (`omk-ui-sdk`, `omk_ui`, `omk_probe`) depend on this one.
+None. Other repositories (`omk-ui-sdk`, `omk_ui`) depend on this one.
 
 ## License
 
@@ -50,7 +50,7 @@ Version 0.1.0. Rien n'est encore utilisable en jeu. Non publié sur npm : les au
 - `src/shared` : code pur partagé par les deux côtés (évènements, convars, ligne de commande, identifiants de joueur, forme des données)
 - `src/client` : côté client (transport d'évènements, convars, commandes, ticks)
 - `src/server` : côté serveur (transport d'évènements, convars, commandes, joueurs)
-- `src/testing` : faux de test (bus d'évènements, horloge manuelle, natives, sérialisation)
+- `src/testing` : faux de test (bus d'évènements, exports, KVP, horloge manuelle, natives, sérialisation)
 - `test/` : tests unitaires, un dossier par dossier source
 - `tools/` : script de vérification des types
 
@@ -68,7 +68,7 @@ Ou pas à pas dans le conteneur : `npx -y npm@11.21.3 ci`, puis `npm run check` 
 
 ## Dépendances vers les autres dépôts OMK
 
-Aucune. Les autres dépôts (`omk-ui-sdk`, `omk_ui`, `omk_probe`) dépendent de celui-ci.
+Aucune. Les autres dépôts (`omk-ui-sdk`, `omk_ui`) dépendent de celui-ci.
 
 ## Licence
 

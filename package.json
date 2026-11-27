@@ -3,9 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
+  "sideEffects": false,
   "type": "module",
   "packageManager": "npm@11.21.3",
-  "repository": { "type": "git", "url": "https://github.com/openmemorykit/omk-core" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/openmemorykit/omk-core.git"
+  },
   "exports": {
     "./shared": "./src/shared/index.ts",
     "./client": "./src/client/index.ts",

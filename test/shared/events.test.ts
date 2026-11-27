@@ -5,6 +5,7 @@ import {
   createServerEvents,
   type ClientEventTransport,
   type RejectedEvent,
+  RejectionReason,
   type RejectionHandler,
   type ServerEventTransport,
 } from '../../src/shared/events'
@@ -97,7 +98,7 @@ describe('createClientEvents', () => {
     events.onLocal(NAME, listener)
     fake.deliver(Channel.Local, NAME, { label: 4 })
     expect(listener).not.toHaveBeenCalled()
-    expect(rejected).toEqual([{ name: NAME, source: null, paths: ['label'] }])
+    expect(rejected).toEqual([{ name: NAME, source: null, paths: ['label'], reason: RejectionReason.Shape }])
   })
 
   it('stops delivering after unsubscribe and unsubscribes the transport', () => {
@@ -129,7 +130,7 @@ describe('createClientEvents', () => {
     for (let level = 0; level < NESTING; level += 1) nested = [nested]
     fake.deliver(Channel.Server, NAME, nested)
     expect(listener).not.toHaveBeenCalled()
-    expect(rejected).toEqual([{ name: NAME, source: null, paths: [''] }])
+    expect(rejected).toEqual([{ name: NAME, source: null, paths: [''], reason: RejectionReason.Shape }])
   })
 
   it('rejects a huge typed view without serializing it', () => {
@@ -184,7 +185,7 @@ describe('createServerEvents', () => {
     events.onFromClient(NAME, listener)
     fake.deliverFromClient(NAME, 'garbage', PLAYER_SOURCE)
     expect(listener).not.toHaveBeenCalled()
-    expect(rejected).toEqual([{ name: NAME, source: PLAYER_SOURCE, paths: [''] }])
+    expect(rejected).toEqual([{ name: NAME, source: PLAYER_SOURCE, paths: [''], reason: RejectionReason.Shape }])
   })
 
   it('emits to a client target without validating', () => {
@@ -211,7 +212,7 @@ describe('createServerEvents', () => {
     events.onFromClient(NAME, listener)
     fake.deliverFromClient(NAME, { label: 'hi', count: '1' }, source)
     expect(listener).not.toHaveBeenCalled()
-    expect(rejected).toEqual([{ name: NAME, source: null, paths: [''] }])
+    expect(rejected).toEqual([{ name: NAME, source: null, paths: [''], reason: RejectionReason.Source }])
   })
 
   it('refuses an undefined source', () => {
@@ -235,7 +236,7 @@ describe('createServerEvents', () => {
     fake.deliverLocal(NAME, { label: 1 })
     events.emitLocal(NAME, { label: 'x', count: 'y' })
     expect(listener).toHaveBeenCalledExactlyOnceWith({ label: 'hi', count: 5 })
-    expect(rejected).toEqual([{ name: NAME, source: null, paths: ['label'] }])
+    expect(rejected).toEqual([{ name: NAME, source: null, paths: ['label'], reason: RejectionReason.Shape }])
     expect(fake.sent).toEqual([['local', NAME, { label: 'x', count: 'y' }]])
   })
 })
