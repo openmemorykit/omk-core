@@ -1,5 +1,4 @@
 import js from '@eslint/js'
-import { existsSync } from 'node:fs'
 import compat from 'eslint-plugin-compat'
 import { defineConfig } from 'eslint/config'
 import tseslint from 'typescript-eslint'
@@ -20,7 +19,7 @@ const restrictedImports = (groups, message) => ['error', { patterns: [{ group: g
 const citizenfx = '@citizenfx/*'
 const forbidden = (...names) => names.flatMap((name) => [`**/${name}`, `**/${name}/**`])
 const pureLayers = ['src/shared/**/*.ts']
-const projects = ['pure', 'client', 'server', 'test', 'test.client', 'test.server'].map((name) => `./tsconfig.${name}.json`).filter((file) => existsSync(new URL(file, import.meta.url)))
+const projects = ['pure', 'client', 'server', 'test', 'test.client', 'test.server'].map((name) => `./tsconfig.${name}.json`)
 
 export default defineConfig(
   { ignores: ['**/node_modules/', '**/coverage/', '**/tools/', 'eslint.config.js', '**/vitest.config.ts'] },
