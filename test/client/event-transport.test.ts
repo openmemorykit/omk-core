@@ -1,20 +1,24 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createFivemClientTransport } from '../../src/client/event-transport'
+import { RejectionReason, type RejectedEvent } from '../../src/shared/events'
 import { installNatives, type NativeRecorder } from '../../src/testing/natives'
 
 type Handler = (payload: unknown) => void
 
 const NAME = 'omk:test'
 const PAYLOAD = { value: 1 }
+const OTHER_RESOURCE = 'other_resource'
 
 describe('createFivemClientTransport', () => {
   let recorder: NativeRecorder | null = null
   const handlers: Handler[] = []
+  let invokingResource: string | null | undefined
 
   afterEach(() => {
     recorder?.restore()
     recorder = null
     handlers.length = 0
+    invokingResource = undefined
   })
 
   function install(): void {
@@ -24,6 +28,7 @@ describe('createFivemClientTransport', () => {
       on: (_name: string, handler: Handler) => handlers.push(handler),
       onNet: (_name: string, handler: Handler) => handlers.push(handler),
       removeEventListener: () => undefined,
+      GetInvokingResource: () => invokingResource,
     })
   }
 
@@ -69,5 +74,65 @@ describe('createFivemClientTransport', () => {
     first()
     expect(recorder?.callsOf('removeEventListener')).toEqual([[NAME, handlers[0]]])
     expect(handlers[0]).not.toBe(handlers[1])
+  })
+
+  describe('an event from the server triggered locally by a resource', () => {
+    it.each([[OTHER_RESOURCE], ['omk_ui']])('never reaches the listener when the invoking resource is %s', (resource) => {
+      install()
+      invokingResource = resource
+      const listener = vi.fn()
+      createFivemClientTransport(() => undefined).onFromServer(NAME, listener)
+      handlers[0]?.(PAYLOAD)
+      expect(listener).not.toHaveBeenCalled()
+    })
+
+    it('is reported as a source rejection, distinct from a shape rejection', () => {
+      install()
+      invokingResource = OTHER_RESOURCE
+      const rejected: RejectedEvent[] = []
+      createFivemClientTransport((event) => rejected.push(event)).onFromServer(NAME, vi.fn())
+      handlers[0]?.(PAYLOAD)
+      expect(rejected).toEqual([{ name: NAME, source: null, paths: [''], reason: RejectionReason.Source }])
+    })
+
+    it.each([[undefined], [null], ['']])('reaches the listener when the invoking resource is empty (%s), as a network event does', (resource) => {
+      install()
+      invokingResource = resource
+      const listener = vi.fn()
+      const rejected: RejectedEvent[] = []
+      createFivemClientTransport((event) => rejected.push(event)).onFromServer(NAME, listener)
+      handlers[0]?.(PAYLOAD)
+      expect(listener).toHaveBeenCalledExactlyOnceWith(PAYLOAD)
+      expect(rejected).toEqual([])
+    })
+
+    it('does not filter onLocal, which is meant to be triggered locally', () => {
+      install()
+      invokingResource = OTHER_RESOURCE
+      const listener = vi.fn()
+      createFivemClientTransport(() => undefined).onLocal(NAME, listener)
+      handlers[0]?.(PAYLOAD)
+      expect(listener).toHaveBeenCalledExactlyOnceWith(PAYLOAD)
+    })
+
+    it('stays silent and keeps ignoring when the rejection handler throws', () => {
+      install()
+      invokingResource = OTHER_RESOURCE
+      const listener = vi.fn()
+      createFivemClientTransport(() => {
+        throw new Error('handler failed')
+      }).onFromServer(NAME, listener)
+      expect(() => handlers[0]?.(PAYLOAD)).not.toThrow()
+      expect(listener).not.toHaveBeenCalled()
+    })
+
+    it('ignores without a handler given', () => {
+      install()
+      invokingResource = OTHER_RESOURCE
+      const listener = vi.fn()
+      createFivemClientTransport().onFromServer(NAME, listener)
+      expect(() => handlers[0]?.(PAYLOAD)).not.toThrow()
+      expect(listener).not.toHaveBeenCalled()
+    })
   })
 })

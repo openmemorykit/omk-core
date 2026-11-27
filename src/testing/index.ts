@@ -1,3 +1,6 @@
+export * from './event-bus'
+export * from './exports-fake'
+export * from './kvp-fake'
 export * from './manual-clock'
 export * from './natives'
 export * from './serialization'

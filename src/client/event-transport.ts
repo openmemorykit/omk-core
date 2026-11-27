@@ -1,4 +1,4 @@
-import type { ClientEventTransport, Unsubscribe } from '../shared/events'
+import { reportRejection, RejectionReason, ROOT_PATH, type ClientEventTransport, type RejectionHandler, type Unsubscribe } from '../shared/events'
 
 type Registration = (name: string, handler: (payload: unknown) => void) => void
 
@@ -8,11 +8,30 @@ function subscribe(register: Registration, name: string, listener: (payload: unk
   return () => removeEventListener(name, handler)
 }
 
-export function createFivemClientTransport(): ClientEventTransport {
+function wasTriggeredByAResource(): boolean {
+  const invokingResource: unknown = GetInvokingResource()
+  return typeof invokingResource === 'string' && invokingResource.length > 0
+}
+
+function ignoringLocalTriggers(name: string, listener: (payload: unknown) => void, onRejected: RejectionHandler): (payload: unknown) => void {
+  return (payload) => {
+    if (!wasTriggeredByAResource()) {
+      listener(payload)
+      return
+    }
+    reportRejection(onRejected, { name, source: null, paths: [ROOT_PATH], reason: RejectionReason.Source })
+  }
+}
+
+function ignoreRejection(): void {
+  return
+}
+
+export function createFivemClientTransport(onRejected: RejectionHandler = ignoreRejection): ClientEventTransport {
   return {
     emitLocal: (name, payload) => emit(name, payload),
     emitToServer: (name, payload) => emitNet(name, payload),
     onLocal: (name, listener) => subscribe(on, name, listener),
-    onFromServer: (name, listener) => subscribe(onNet, name, listener),
+    onFromServer: (name, listener) => subscribe(onNet, name, ignoringLocalTriggers(name, listener, onRejected)),
   }
 }

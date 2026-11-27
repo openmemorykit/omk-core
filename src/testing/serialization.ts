@@ -1,4 +1,5 @@
 import { decode, encode, ExtensionCodec } from '@msgpack/msgpack'
+import { isPlainObject } from '../shared/guards'
 import type { ValueOf } from '../shared/value-of'
 
 export const EmptyTableShape = { List: 'list', Object: 'object' } as const
@@ -39,8 +40,7 @@ function createFunctionReference(): FunctionReference {
 }
 
 function isPlainContainer(value: object): boolean {
-  const prototype = Object.getPrototypeOf(value) as object | null
-  return Array.isArray(value) || ArrayBuffer.isView(value) || prototype === Object.prototype || prototype === null
+  return Array.isArray(value) || ArrayBuffer.isView(value) || isPlainObject(value)
 }
 
 function toPlainObject(value: object): Readonly<Record<string, unknown>> {
