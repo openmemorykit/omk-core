@@ -8,10 +8,14 @@ Version 0.2.0. Nothing is usable in game yet. Not published to npm: other OMK re
 
 ## Layout
 
-- `src/shared`: pure code shared by both sides (events, convars, command line, player identifiers, payload shape)
-- `src/client`: client side (events transport, convars, commands, ticks)
-- `src/server`: server side (events transport, convars, commands, players)
-- `src/testing`: test fakes (event bus, exports, KVP, manual clock, natives, serialization)
+- `src/shared`: pure code shared by both sides (events, convars, command line, player identifiers, payload shape), every module reachable from `@openmemorykit/core/shared`:
+  - `kvp`: `createKvpStore`, a typed KVP store over injected natives (non string values read as `null`, prefix search refused when empty and bounded to 10,000 keys, search always ended)
+  - `printable`: `printable`, makes a text safe for the console (control and invisible characters removed, `^0` to `^9` colour codes neutralised, length bounded)
+  - `rate-limit`: `createOperationLimiter` (one line per operation per minute) and the token bucket (`fullBucket`, `takeTokens`)
+  - `rejection-log`: `createRejectionLog`, one console line per rejected event name per minute
+- `src/client`: client side (events transport, convars, commands, ticks, KVP store); without a handler, rejected events are written to the console by `createRejectionLog`
+- `src/server`: server side (events transport, convars, commands, players, KVP store)
+- `src/testing`: test fakes (event bus, exports, KVP with prefix search and a switch that makes `FindKvp` throw, manual clock, natives, serialization)
 - `test/`: unit tests, one folder per source folder
 - `tools/`: typecheck script
 
@@ -47,10 +51,14 @@ Version 0.2.0. Rien n'est encore utilisable en jeu. Non publié sur npm : les au
 
 ## Arborescence
 
-- `src/shared` : code pur partagé par les deux côtés (évènements, convars, ligne de commande, identifiants de joueur, forme des données)
-- `src/client` : côté client (transport d'évènements, convars, commandes, ticks)
-- `src/server` : côté serveur (transport d'évènements, convars, commandes, joueurs)
-- `src/testing` : faux de test (bus d'évènements, exports, KVP, horloge manuelle, natives, sérialisation)
+- `src/shared` : code pur partagé par les deux côtés (évènements, convars, ligne de commande, identifiants de joueur, forme des données), chaque module atteignable par `@openmemorykit/core/shared` :
+  - `kvp` : `createKvpStore`, un stockage KVP typé sur des natives injectées (valeur non chaîne lue comme `null`, recherche par préfixe refusée si le préfixe est vide et bornée à 10 000 clés, recherche toujours terminée)
+  - `printable` : `printable`, rend un texte sûr pour la console (contrôles et caractères invisibles retirés, codes couleur `^0` à `^9` neutralisés, longueur bornée)
+  - `rate-limit` : `createOperationLimiter` (une ligne par opération et par minute) et le seau à jetons (`fullBucket`, `takeTokens`)
+  - `rejection-log` : `createRejectionLog`, une ligne de console par nom d'évènement rejeté et par minute
+- `src/client` : côté client (transport d'évènements, convars, commandes, ticks, stockage KVP) ; sans gestionnaire, les évènements rejetés sont écrits en console par `createRejectionLog`
+- `src/server` : côté serveur (transport d'évènements, convars, commandes, joueurs, stockage KVP)
+- `src/testing` : faux de test (bus d'évènements, exports, KVP avec recherche par préfixe et un réglage qui fait lever `FindKvp`, horloge manuelle, natives, sérialisation)
 - `test/` : tests unitaires, un dossier par dossier source
 - `tools/` : script de vérification des types
 
