@@ -4,7 +4,7 @@ Core of OMK, an open source FiveM suite written in TypeScript: typed network eve
 
 ## Status
 
-Version 0.2.0. Nothing is usable in game yet. Not published to npm: other OMK repositories depend on it through a Git tag.
+Version 0.3.0. Nothing is usable in game yet. Not published to npm: other OMK repositories depend on it through a Git tag.
 
 ## Layout
 
@@ -47,7 +47,7 @@ Coeur d'OMK, une suite FiveM open source écrite en TypeScript : évènements r�
 
 ## État
 
-Version 0.2.0. Rien n'est encore utilisable en jeu. Non publié sur npm : les autres dépôts OMK en dépendent par une étiquette Git.
+Version 0.3.0. Rien n'est encore utilisable en jeu. Non publié sur npm : les autres dépôts OMK en dépendent par une étiquette Git.
 
 ## Arborescence
 
