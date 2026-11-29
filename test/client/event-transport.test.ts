@@ -8,17 +8,23 @@ type Handler = (payload: unknown) => void
 const NAME = 'omk:test'
 const PAYLOAD = { value: 1 }
 const OTHER_RESOURCE = 'other_resource'
+const FLOOD = 100
+const TWO_LINES = 2
+const MINUTE_MS = 60_000
 
 describe('createFivemClientTransport', () => {
   let recorder: NativeRecorder | null = null
   const handlers: Handler[] = []
   let invokingResource: string | null | undefined
+  let gameTimer = 0
 
   afterEach(() => {
     recorder?.restore()
     recorder = null
     handlers.length = 0
     invokingResource = undefined
+    gameTimer = 0
+    vi.restoreAllMocks()
   })
 
   function install(): void {
@@ -29,6 +35,7 @@ describe('createFivemClientTransport', () => {
       onNet: (_name: string, handler: Handler) => handlers.push(handler),
       removeEventListener: () => undefined,
       GetInvokingResource: () => invokingResource,
+      GetGameTimer: () => gameTimer,
     })
   }
 
@@ -126,13 +133,37 @@ describe('createFivemClientTransport', () => {
       expect(listener).not.toHaveBeenCalled()
     })
 
-    it('ignores without a handler given', () => {
+    it('does not deliver without a handler given, and writes the rejection to the console', () => {
       install()
       invokingResource = OTHER_RESOURCE
+      const print = vi.spyOn(console, 'log').mockImplementation(() => undefined)
       const listener = vi.fn()
       createFivemClientTransport().onFromServer(NAME, listener)
       expect(() => handlers[0]?.(PAYLOAD)).not.toThrow()
       expect(listener).not.toHaveBeenCalled()
+      expect(print).toHaveBeenCalledTimes(1)
+      expect(print.mock.calls[0]?.[0]).toContain(NAME)
+    })
+
+    it('writes one console line for 100 rejections of the same event within a minute, then another a minute later', () => {
+      install()
+      invokingResource = OTHER_RESOURCE
+      const print = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+      createFivemClientTransport().onFromServer(NAME, vi.fn())
+      for (let count = 0; count < FLOOD; count += 1) handlers[0]?.(PAYLOAD)
+      expect(print).toHaveBeenCalledTimes(1)
+      gameTimer = MINUTE_MS
+      handlers[0]?.(PAYLOAD)
+      expect(print).toHaveBeenCalledTimes(TWO_LINES)
+    })
+
+    it('leaves a given handler in charge and writes nothing to the console', () => {
+      install()
+      invokingResource = OTHER_RESOURCE
+      const print = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+      createFivemClientTransport(() => undefined).onFromServer(NAME, vi.fn())
+      handlers[0]?.(PAYLOAD)
+      expect(print).not.toHaveBeenCalled()
     })
   })
 })

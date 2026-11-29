@@ -1,4 +1,5 @@
 import { reportRejection, RejectionReason, ROOT_PATH, type ClientEventTransport, type RejectionHandler, type Unsubscribe } from '../shared/events'
+import { createRejectionLog } from '../shared/rejection-log'
 
 type Registration = (name: string, handler: (payload: unknown) => void) => void
 
@@ -23,11 +24,11 @@ function ignoringLocalTriggers(name: string, listener: (payload: unknown) => voi
   }
 }
 
-function ignoreRejection(): void {
-  return
+function consoleRejectionLog(): RejectionHandler {
+  return createRejectionLog((line) => console.log(line), { now: () => GetGameTimer() })
 }
 
-export function createFivemClientTransport(onRejected: RejectionHandler = ignoreRejection): ClientEventTransport {
+export function createFivemClientTransport(onRejected: RejectionHandler = consoleRejectionLog()): ClientEventTransport {
   return {
     emitLocal: (name, payload) => emit(name, payload),
     emitToServer: (name, payload) => emitNet(name, payload),
