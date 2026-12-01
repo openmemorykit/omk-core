@@ -145,6 +145,15 @@ describe('createFivemClientTransport', () => {
       expect(print.mock.calls[0]?.[0]).toContain(NAME)
     })
 
+    it('neutralises the colour codes and line breaks of an event name in the console line', () => {
+      install()
+      invokingResource = OTHER_RESOURCE
+      const print = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+      createFivemClientTransport().onFromServer('omk:^1forged\nline', vi.fn())
+      handlers[0]?.(PAYLOAD)
+      expect(print.mock.calls[0]?.[0]).toContain('omk:^ 1forged line')
+    })
+
     it('writes one console line for 100 rejections of the same event within a minute, then another a minute later', () => {
       install()
       invokingResource = OTHER_RESOURCE
