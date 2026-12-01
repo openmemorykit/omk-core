@@ -1,4 +1,5 @@
 export const KVP_KEYS_MAX = 10_000
+const FAILED_SEARCH_HANDLE = -1
 
 export interface KvpNatives {
   set(key: string, value: string): void
@@ -41,6 +42,7 @@ export function createKvpStore(natives: KvpNatives): KvpStore {
     keysWithPrefix(prefix) {
       if (prefix.length === 0) throw new RangeError('A KVP search needs a non empty prefix')
       const handle = natives.startFind(prefix)
+      if (handle === FAILED_SEARCH_HANDLE) return []
       try {
         return collectKeys(natives, handle)
       } finally {
