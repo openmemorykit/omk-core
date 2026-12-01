@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import * as barrel from '../../src/shared/index'
 
 const BARREL_FILE = '../../src/shared/index.ts'
-const modules = import.meta.glob<Readonly<Record<string, unknown>>>('../../src/shared/*.ts', { eager: true })
+const modules = import.meta.glob<Readonly<Record<string, unknown>>>('../../src/shared/**/*.ts', { eager: true })
 const moduleEntries = Object.entries(modules).filter(([path]) => path !== BARREL_FILE)
 
 describe('@openmemorykit/core/shared barrel', () => {
