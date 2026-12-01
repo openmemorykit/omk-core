@@ -24,7 +24,7 @@ interface Searches {
   readonly next: (handle: number) => string | null
   readonly end: (handle: number) => void
   readonly openCount: () => number
-  readonly failNext: (enabled: boolean) => void
+  readonly failFind: (enabled: boolean) => void
 }
 
 const FIRST_HANDLE = 1
@@ -32,7 +32,7 @@ const FIRST_HANDLE = 1
 function createSearches(stored: ReadonlyMap<string, string>): Searches {
   const searches = new Map<number, Search>()
   let nextHandle = FIRST_HANDLE
-  let nextFails = false
+  let findsFail = false
   return {
     start(prefix) {
       const handle = nextHandle
@@ -41,7 +41,7 @@ function createSearches(stored: ReadonlyMap<string, string>): Searches {
       return handle
     },
     next(handle) {
-      if (nextFails) throw new Error('FindKvp failed')
+      if (findsFail) throw new Error('FindKvp failed')
       const search = searches.get(handle)
       if (search === undefined) return null
       const key = search.keys[search.position] ?? null
@@ -52,8 +52,8 @@ function createSearches(stored: ReadonlyMap<string, string>): Searches {
       searches.delete(handle)
     },
     openCount: () => searches.size,
-    failNext: (enabled) => {
-      nextFails = enabled
+    failFind: (enabled) => {
+      findsFail = enabled
     },
   }
 }
@@ -72,7 +72,7 @@ export function createKvpFake(): KvpFake {
     setString,
     getString,
     erase,
-    failFind: searches.failNext,
+    failFind: searches.failFind,
     openSearches: searches.openCount,
     natives: {
       SetResourceKvp: setString,

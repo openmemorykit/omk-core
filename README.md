@@ -4,13 +4,13 @@ Core of OMK, an open source FiveM suite written in TypeScript: typed network eve
 
 ## Status
 
-Version 0.3.0. Nothing is usable in game yet. Not published to npm: other OMK repositories depend on it through a Git tag.
+Version 0.4.0. Nothing is usable in game yet. Not published to npm: other OMK repositories depend on it through a Git tag.
 
 ## Layout
 
 - `src/shared`: pure code shared by both sides (events, convars, command line, player identifiers, payload shape), every module reachable from `@openmemorykit/core/shared`:
   - `kvp`: `createKvpStore`, a typed KVP store over injected natives (non string values read as `null`, prefix search refused when empty and bounded to 10,000 keys, search always ended)
-  - `printable`: `printable`, makes a text safe for the console (control and invisible characters removed, `^0` to `^9` colour codes neutralised, length bounded)
+  - `printable`: `printable`, makes a text safe for the console (control and invisible characters and unpaired surrogate halves removed, `^0` to `^9` colour codes neutralised, length bounded)
   - `rate-limit`: `createOperationLimiter` (one line per operation per minute) and the token bucket (`fullBucket`, `takeTokens`)
   - `rejection-log`: `createRejectionLog`, one console line per rejected event name per minute
 - `src/client`: client side (events transport, convars, commands, ticks, KVP store); without a handler, rejected events are written to the console by `createRejectionLog`
@@ -47,13 +47,13 @@ Coeur d'OMK, une suite FiveM open source écrite en TypeScript : évènements r�
 
 ## État
 
-Version 0.3.0. Rien n'est encore utilisable en jeu. Non publié sur npm : les autres dépôts OMK en dépendent par une étiquette Git.
+Version 0.4.0. Rien n'est encore utilisable en jeu. Non publié sur npm : les autres dépôts OMK en dépendent par une étiquette Git.
 
 ## Arborescence
 
 - `src/shared` : code pur partagé par les deux côtés (évènements, convars, ligne de commande, identifiants de joueur, forme des données), chaque module atteignable par `@openmemorykit/core/shared` :
   - `kvp` : `createKvpStore`, un stockage KVP typé sur des natives injectées (valeur non chaîne lue comme `null`, recherche par préfixe refusée si le préfixe est vide et bornée à 10 000 clés, recherche toujours terminée)
-  - `printable` : `printable`, rend un texte sûr pour la console (contrôles et caractères invisibles retirés, codes couleur `^0` à `^9` neutralisés, longueur bornée)
+  - `printable` : `printable`, rend un texte sûr pour la console (contrôles, caractères invisibles et demi-paires de substitution orphelines retirés, codes couleur `^0` à `^9` neutralisés, longueur bornée)
   - `rate-limit` : `createOperationLimiter` (une ligne par opération et par minute) et le seau à jetons (`fullBucket`, `takeTokens`)
   - `rejection-log` : `createRejectionLog`, une ligne de console par nom d'évènement rejeté et par minute
 - `src/client` : côté client (transport d'évènements, convars, commandes, ticks, stockage KVP) ; sans gestionnaire, les évènements rejetés sont écrits en console par `createRejectionLog`

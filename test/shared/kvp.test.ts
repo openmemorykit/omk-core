@@ -6,6 +6,7 @@ const PREFIX = 'player:'
 const HANDLE = 7
 const OVERFLOW = 5
 const NOT_A_KEY = 3
+const FAILED_SEARCH_HANDLE = -1
 
 function nativesOver(overrides: Partial<KvpNatives>): KvpNatives {
   return {
@@ -88,6 +89,15 @@ describe('createKvpStore', () => {
       expect(startFind).toHaveBeenCalledWith(PREFIX)
       expect(find).toHaveBeenCalledWith(HANDLE)
       expect(endFind).toHaveBeenCalledWith(HANDLE)
+    })
+
+    it('returns nothing and calls neither find nor endFind when startFind fails with the handle -1', () => {
+      const find = vi.fn(() => 'player:a')
+      const endFind = vi.fn()
+      const natives = nativesOver({ startFind: () => FAILED_SEARCH_HANDLE, find, endFind })
+      expect(createKvpStore(natives).keysWithPrefix(PREFIX)).toEqual([])
+      expect(find).not.toHaveBeenCalled()
+      expect(endFind).not.toHaveBeenCalled()
     })
 
     it('ends the search once when it finishes normally', () => {
