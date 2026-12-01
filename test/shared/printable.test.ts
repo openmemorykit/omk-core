@@ -68,4 +68,25 @@ describe('printable text', () => {
       expect(result).toBe(PAIR.repeat(PAIRS_IN_CUT))
     })
   })
+  describe('colour codes split by a surrogate half', () => {
+    it.each([
+      ['a high half', `^${HIGH_HALF}1red`],
+      ['a low half', `^${LOW_HALF}1red`],
+      ['two halves', `^${LOW_HALF}${HIGH_HALF}1red`],
+    ])('never joins a colour code back together across %s', (_label, text) => {
+      expect(printable(text)).toBe('^ 1red')
+    })
+
+    it('leaves no colour code when the cut falls right after the caret and the half', () => {
+      const result = printable(`^${HIGH_HALF}1red`, SHORT_LENGTH - 1)
+      expect(result).not.toMatch(/\^\d/)
+      expect(result).toBe('^ ')
+    })
+
+    it('leaves no colour code when the cut leaves a half at the very end', () => {
+      const result = printable(`ab^${PAIR}1`, SHORT_LENGTH)
+      expect(result).not.toMatch(/\^\d/)
+      expect(result).toBe('ab^')
+    })
+  })
 })
