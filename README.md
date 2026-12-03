@@ -9,7 +9,7 @@ Version 0.4.0. Nothing is usable in game yet. Not published to npm: other OMK re
 ## Layout
 
 - `src/shared`: pure code shared by both sides (events, convars, command line, player identifiers, payload shape), every module reachable from `@openmemorykit/core/shared`:
-  - `kvp`: `createKvpStore`, a typed KVP store over injected natives (non string values read as `null`, prefix search refused when empty and bounded to 10,000 keys, search always ended)
+  - `kvp`: `createKvpStore`, a typed KVP store over injected natives (non string values read as `null`, prefix search refused when empty and bounded to 10,000 keys, search always ended; `keysWithPrefix` stops at `KVP_KEYS_MAX` (10,000) keys, so a list of exactly that length may be cut)
   - `printable`: `printable`, makes a text safe for the console (control and invisible characters and unpaired surrogate halves removed, `^0` to `^9` colour codes neutralised, length bounded)
   - `rate-limit`: `createOperationLimiter` (one line per operation per minute) and the token bucket (`fullBucket`, `takeTokens`)
   - `rejection-log`: `createRejectionLog`, one console line per rejected event name per minute
@@ -52,7 +52,7 @@ Version 0.4.0. Rien n'est encore utilisable en jeu. Non publié sur npm : les au
 ## Arborescence
 
 - `src/shared` : code pur partagé par les deux côtés (évènements, convars, ligne de commande, identifiants de joueur, forme des données), chaque module atteignable par `@openmemorykit/core/shared` :
-  - `kvp` : `createKvpStore`, un stockage KVP typé sur des natives injectées (valeur non chaîne lue comme `null`, recherche par préfixe refusée si le préfixe est vide et bornée à 10 000 clés, recherche toujours terminée)
+  - `kvp` : `createKvpStore`, un stockage KVP typé sur des natives injectées (valeur non chaîne lue comme `null`, recherche par préfixe refusée si le préfixe est vide et bornée à 10 000 clés, recherche toujours terminée ; `keysWithPrefix` s'arrête à `KVP_KEYS_MAX` (10 000) clés, donc une liste d'exactement cette longueur peut être coupée)
   - `printable` : `printable`, rend un texte sûr pour la console (contrôles, caractères invisibles et demi-paires de substitution orphelines retirés, codes couleur `^0` à `^9` neutralisés, longueur bornée)
   - `rate-limit` : `createOperationLimiter` (une ligne par opération et par minute) et le seau à jetons (`fullBucket`, `takeTokens`)
   - `rejection-log` : `createRejectionLog`, une ligne de console par nom d'évènement rejeté et par minute
