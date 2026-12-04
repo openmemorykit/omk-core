@@ -3,7 +3,7 @@ import type { KvpStore } from '../../src/shared/kvp'
 import { createKvpFake } from '../../src/testing/kvp-fake'
 import { installNatives, type NativeRecorder } from '../../src/testing/natives'
 
-export function describeFivemKvpAdapter(side: string, createStore: () => KvpStore): void {
+export function describeFivemKvpAdapter(side: 'client' | 'server', createStore: () => KvpStore): void {
   describe(`createFivemKvpStore (${side})`, () => {
     let recorder: NativeRecorder | null = null
     afterEach(() => {
